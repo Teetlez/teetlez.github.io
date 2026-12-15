@@ -1,0 +1,4 @@
+{% extends "index.html" %} {% block content %}
+<h1>{{ section.title }}</h1>
+{{ section.content | safe }} {{ <mason_gallery assets={section.assets} /> }}
+{% endblock content %}

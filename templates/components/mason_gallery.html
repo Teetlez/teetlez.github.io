@@ -1,19 +1,44 @@
-{% component mason_gallery(urls) %}
+{% component mason_gallery(assets) %}
 
 <div class="mason-gallery" data-mason-gallery>
   <div class="photo-gallery">
-    {% for url in urls -%}
+    {% for asset in assets | sort -%} {% if asset is
+    matching(pat="[.](avif|AVIF)$") -%} {% set filename = asset | split(pat="/")
+    | last | split(pat=".") | first %} {% set alt_text = filename |
+    replace(from="-", to=" ") | replace(from="_", to=" ") %} {% if asset is
+    matching(pat="[.](avif|AVIF)$") -%} {# Serve existing .avif files directly
+    to avoid Zola decoder errors #} {% set img_url = get_url(path=asset) %}
     <div class="photo-item">
-      <a href="{{ url }}" class="photo-link"
-        ><img
-          src="{{ url }}"
-          alt="Gallery Image {{ loop.index }}"
+      <a href="{{ img_url }}" class="photo-link">
+        <img
+          src="{{ img_url }}"
+          alt="{{ alt_text }}"
           loading="lazy"
           class="full"
-      /></a>
+        />
+      </a>
     </div>
-    {%- endfor %}
+    {%- else -%} {# Resize JPG, PNG, and WebP files into optimized thumbnails
+    and full-res images #} {% set thumb = resize_image(path=asset, width=600,
+    op="fit_width", format="webp", quality=80) %} {% set full =
+    resize_image(path=asset, width=2000, op="fit_width", format="webp",
+    quality=90) %}
+
+    <div class="photo-item">
+      <a href="{{ full.url }}" class="photo-link">
+        <img
+          src="{{ thumb.url }}"
+          alt="{{ alt_text }}"
+          width="{{ thumb.width }}"
+          height="{{ thumb.height }}"
+          loading="lazy"
+          class="full"
+        />
+      </a>
+    </div>
+    {%- endif %} {%- endif %} {%- endfor %}
   </div>
+
   <dialog class="photo-lightbox" aria-label="Fullscreen gallery image">
     <button
       type="button"
@@ -22,19 +47,14 @@
     >
       &times;
     </button>
-    <img class="photo-lightbox__image" alt="" />
+    <img class="photo-lightbox__image no-hover" alt="" />
   </dialog>
+
   <style>
     .mason-gallery .photo-gallery {
       column-count: 1;
       column-gap: 1rem;
       margin: 2rem 0;
-    }
-
-    @media (min-width: 480px) {
-      .mason-gallery .photo-gallery {
-        column-count: 1;
-      }
     }
 
     @media (min-width: 768px) {
@@ -63,24 +83,27 @@
       display: block;
       width: 100%;
       height: auto;
+      box-sizing: border-box;
     }
 
     /* Fullscreen viewer */
     .mason-gallery .photo-lightbox {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
+      width: 100%;
+      height: 100%;
       max-width: none;
       max-height: none;
       margin: 0;
-      padding: 3.5rem 1rem 1rem;
       box-sizing: border-box;
       border: 0;
-      background: rgba(0, 0, 0, 0.96);
+      background: white;
       color: white;
       place-items: center;
+    }
+
+    .mason-gallery .photo-lightbox img {
+      border: 16px solid white;
     }
 
     .mason-gallery .photo-lightbox[open] {
@@ -103,15 +126,13 @@
     }
 
     .mason-gallery .photo-lightbox__close {
-      position: absolute;
-      top: 0.75rem;
-      right: 1rem;
+      position: fixed;
+      top: 0.25rem;
+      right: 0.25rem;
       z-index: 1;
-      padding: 0.25rem 0.5rem;
       border: 0;
-      border-radius: 6px;
       background: transparent;
-      color: white;
+      color: black;
       font: inherit;
       font-size: 2.25rem;
       line-height: 1;
@@ -128,6 +149,7 @@
       }
     }
   </style>
+
   <script>
     (() => {
       const script = document.currentScript;
